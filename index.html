@@ -478,10 +478,11 @@ footer p{margin:8px 0}
 <script>
 (function(){
 "use strict";
-const MON=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'][new Date().getMonth()];
+const PROMO_DATE='2026-12-27'; // last check of the monthly KSP promotions
+const MON=(()=>{const n=new Date(),d=parseInt(PROMO_DATE.slice(5,7),10)-1;return n.getMonth()===d&&n.getFullYear()===+PROMO_DATE.slice(0,4)?'מבצעי '+['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'][d]:'מבצעים'})();
 const GROUPS=[
  {id:'all',label:'הכל'},
- {id:'nov',label:`מבצעי ${MON} 🎁`},
+ {id:'nov',label:`${MON} 🎁`},
  {id:'timed',label:'הנחות עם תוקף'},
  {id:'baby',label:'תינוקות וילדים',emo:'🍼'},
  {id:'toys',label:'משחקים וצעצועים',emo:'🧸'},
@@ -620,7 +621,7 @@ function render(){
     status=`${res.length+nres.length+gres.length} תוצאות עבור "${esc(state.q)}"`;
     if(gres.length) html+=`<section class="sec"><div class="sec-h"><h2>מדריך חיסכון</h2></div><div class="guides">${gres.map(r=>guideHTML(r.g,true)).join('')}</div></section>`;
     if(txHit) html+=`<section class="sec"><div class="guides">${guideHTML(DATA.guides.find(g=>g.id==='terminalx'),true)}</div></section>`;
-    if(nres.length) html+=`<section class="sec"><div class="sec-h"><h2>מבצעי ${MON}</h2></div><div class="strip">${nres.map(r=>novHTML(r.n)).join('')}</div></section>`;
+    if(nres.length) html+=`<section class="sec"><div class="sec-h"><h2>${MON}</h2></div><div class="strip">${nres.map(r=>novHTML(r.n)).join('')}</div></section>`;
     if(res.length) html+=`<section class="sec"><div class="grid">${res.map(r=>cardHTML(r.x,toks)).join('')}</div></section>`;
     if(!res.length&&!nres.length&&!gres.length&&!txHit){
       const ksp='https://ksp.co.il/mob/cat/10709-0?search='+encodeURIComponent(state.q)+'&appkey=10709';
@@ -628,7 +629,7 @@ function render(){
     }
   } else if(state.g==='all'){
     status=`${deals.length+nov.length} הנחות פעילות`;
-    if(nov.length) html+=`<section class="sec"><div class="sec-h"><h2>מבצעי ${MON} ב-KSP</h2><button class="more" data-go="nov">הצג הכל ←</button></div><div class="strip">${nov.map(novHTML).join('')}</div></section>`;
+    if(nov.length) html+=`<section class="sec"><div class="sec-h"><h2>${MON} ב-KSP</h2><button class="more" data-go="nov">הצג הכל ←</button></div><div class="strip">${nov.map(novHTML).join('')}</div></section>`;
     const timed=deals.filter(x=>x.until).sort((a,b)=>a.until.localeCompare(b.until));
     if(timed.length) html+=section('הנחות עם תוקף ⏳',timed,{sub:'הנחות לזמן מוגבל, מסודרות לפי מה שמסתיים ראשון',more:'timed',limit:4});
     for(const g of GROUPS.filter(g=>g.emo)){
@@ -671,7 +672,7 @@ function showDeal(x){
    ${REMIND}<a class="go" href="${esc(x.link)}" target="_blank" rel="sponsored noopener">למבצע ב-KSP ←</a>`);
 }
 function showNov(n){
-  openSheet(`<h2 id="sTitle">🎁 ${esc(n.name)}</h2><p class="ssub">מבצעי ${MON} ב-KSP</p>
+  openSheet(`<h2 id="sTitle">🎁 ${esc(n.name)}</h2><p class="ssub">${MON} ב-KSP</p>
    <div class="box">${esc(n.cartNote)}</div>
    ${n.until?`<p style="margin:6px 0"><span class="until">בתוקף עד ${shortD(n.until)}</span> או עד גמר המלאי</p>`:''}
    ${(n.productTypes||[]).length?`<div class="tags">${n.productTypes.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
