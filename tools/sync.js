@@ -1,5 +1,5 @@
 // Copies new deals into the site and re-renders them into index.html (so Google and AI bots see them without JavaScript).
-// usage: node tools/sync.js <data.json> <promos-state.json>   (run from the repository root; prints CHANGED or NO CHANGE)
+// usage: node tools/sync.js <data.json> <promos-state.json>   (run from the repository root; prints NO CHANGE, or CHANGED and a ready Hebrew MESSAGE)
 const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path');
 const root=path.resolve(__dirname,'..'),F=n=>path.join(root,n),fail=m=>{console.error('STOP: '+m);process.exit(1)};
 const next=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),cur=JSON.parse(fs.readFileSync(F('data.json'),'utf8'));
@@ -47,9 +47,19 @@ const data=dataChanged?fs.readFileSync(process.argv[2]):fs.readFileSync(F('data.
   rep(/<main id="main">[\s\S]*?<\/main>/,`<main id="main">${r.main}</main>`);
   rep(/(<nav class="chips" id="chips"[^>]*>)[\s\S]*?<\/nav>/,(_,a)=>a+r.chips+'</nav>');
   rep(/<div class="status" id="status">[\s\S]*?<\/div>/,`<div class="status" id="status">${r.status}</div>`);
-  if(!dataChanged&&h===before)return console.log('NO CHANGE');
+  // what the site gained and lost since the last publish: compares every deal that was active then with every deal active now
+  const last=(before.match(/<!--synced:(\d{4}-\d\d-\d\d)-->/)||[])[1];if(!last)fail('the last sync date is missing from index.html');
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem'}).format(new Date());
+  const all=d=>new Map([...d.deals.map(x=>['id:'+x.id,x]),...d.nov.map(x=>['nov:'+x.id,x])]);
+  const live=(m,day)=>new Set([...m.keys()].filter(k=>!m.get(k).until||m.get(k).until>=day));
+  const o=all(cur),n=all(next),was=live(o,last),now=live(n,today),dm=s=>s.split('-').reverse().slice(0,2).map(Number).join('.');
+  const line=x=>`• ${x.n||x.name}${x.until?` (עד ${dm(x.until)})`:''}`,L={added:[],updated:[],expired:[],removed:[]};
+  for(const k of now){if(!was.has(k))L.added.push(line(n.get(k))+'\n'+n.get(k).link);else if(JSON.stringify(o.get(k))!==JSON.stringify(n.get(k)))L.updated.push(line(n.get(k)))}
+  for(const k of was)if(!now.has(k)){const x=o.get(k);L[n.has(k)?'expired':'removed'].push(line(n.get(k)||x))}
+  const T={added:'➕ עלו לאתר',updated:'✏️ עודכנו',expired:'⌛ ירדו כי פג התוקף',removed:'➖ ירדו כי הוסרו מהרשימה'},keys=Object.keys(T).filter(k=>L[k].length);
+  if(!dataChanged&&h===before&&!keys.length)return console.log('NO CHANGE');
+  h=h.replace(/<!--synced:[^>]*-->/,`<!--synced:${today}-->`);
   fs.writeFileSync(F('index.html'),h);if(dataChanged)fs.writeFileSync(F('data.json'),data);
-  const names=k=>{const old=new Map(cur[k].map(x=>[x.id,JSON.stringify(x)])),nw=new Set(next[k].map(x=>x.id)),n=x=>x.n||x.name||x.id;
-    return {added:next[k].filter(x=>!old.has(x.id)).map(n),updated:next[k].filter(x=>old.has(x.id)&&old.get(x.id)!==JSON.stringify(x)).map(n),removed:cur[k].filter(x=>!nw.has(x.id)).map(n)}};
-  console.log('CHANGED',JSON.stringify({dataChanged,cards:r.cards,deals:names('deals'),nov:names('nov')},null,1));
+  console.log('CHANGED',JSON.stringify({dataChanged,cards:r.cards,...Object.fromEntries(Object.keys(T).map(k=>[k,L[k].length]))}));
+  if(keys.length)console.log('MESSAGE\n🌐 עדכון האתר\n\n'+keys.map(k=>`${T[k]} (${L[k].length})\n${L[k].join('\n')}`).join('\n\n')+`\n\nבאתר עכשיו: ${now.size} דילים ומבצעים\nhttps://tips-by-michaela.com/\nEND MESSAGE`);
 })().catch(e=>fail(e.message));
