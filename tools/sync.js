@@ -53,13 +53,13 @@ const data=dataChanged?fs.readFileSync(process.argv[2]):fs.readFileSync(F('data.
   const all=d=>new Map([...d.deals.map(x=>['id:'+x.id,x]),...d.nov.map(x=>['nov:'+x.id,x])]);
   const live=(m,day)=>new Set([...m.keys()].filter(k=>!m.get(k).until||m.get(k).until>=day));
   const o=all(cur),n=all(next),was=live(o,last),now=live(n,today),dm=s=>s.split('-').reverse().slice(0,2).map(Number).join('.');
-  const line=x=>`• ${x.n||x.name}${x.until?` (עד ${dm(x.until)})`:''}`,L={added:[],updated:[],expired:[],removed:[]};
-  for(const k of now){if(!was.has(k))L.added.push(line(n.get(k))+'\n'+n.get(k).link);else if(JSON.stringify(o.get(k))!==JSON.stringify(n.get(k)))L.updated.push(line(n.get(k)))}
+  const line=x=>`• ${x.n||x.name}${x.until?` (עד ${dm(x.until)})`:''}`,full=x=>[line(x),x.note||x.cartNote,x.link].filter(Boolean).join('\n')+'\n',L={added:[],updated:[],expired:[],removed:[]};
+  for(const k of now){if(!was.has(k))L.added.push(full(n.get(k)));else if(JSON.stringify(o.get(k))!==JSON.stringify(n.get(k)))L.updated.push(full(n.get(k)))}
   for(const k of was)if(!now.has(k)){const x=o.get(k);L[n.has(k)?'expired':'removed'].push(line(n.get(k)||x))}
   const T={added:'➕ עלו לאתר',updated:'✏️ עודכנו',expired:'⌛ ירדו כי פג התוקף',removed:'➖ ירדו כי הוסרו מהרשימה'},keys=Object.keys(T).filter(k=>L[k].length);
   if(!dataChanged&&h===before&&!keys.length)return console.log('NO CHANGE');
   h=h.replace(/<!--synced:[^>]*-->/,`<!--synced:${today}-->`);
   fs.writeFileSync(F('index.html'),h);if(dataChanged)fs.writeFileSync(F('data.json'),data);
   console.log('CHANGED',JSON.stringify({dataChanged,cards:r.cards,...Object.fromEntries(Object.keys(T).map(k=>[k,L[k].length]))}));
-  if(keys.length)console.log('MESSAGE\n🌐 עדכון האתר\n\n'+keys.map(k=>`${T[k]} (${L[k].length})\n${L[k].join('\n')}`).join('\n\n')+`\n\nבאתר עכשיו: ${now.size} דילים ומבצעים\nhttps://tips-by-michaela.com/\nEND MESSAGE`);
+  if(keys.length)console.log('MESSAGE\n🌐 עדכון האתר\n\n'+keys.map(k=>`${T[k]} (${L[k].length})\n${L[k].join('\n').trimEnd()}`).join('\n\n')+`\n\nבאתר עכשיו: ${now.size} דילים ומבצעים\nhttps://tips-by-michaela.com/\nEND MESSAGE`);
 })().catch(e=>fail(e.message));
